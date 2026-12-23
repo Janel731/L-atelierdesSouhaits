@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: "Cormorant Garamond", Georgia, serif;
+    --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-script: "Great Vibes", "Cormorant Garamond", Georgia, cursive;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    background-color: #1e1a16;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-sans-ui {
+  font-family: var(--font-sans);
+}
+
+.font-script {
+  font-family: var(--font-script);
+}
+
+@keyframes lumaFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3.5px);
+  }
+}
+
+@keyframes lumaShiver {
+  0%,
+  100% {
+    transform: translateX(0px);
+  }
+  25% {
+    transform: translateX(-1.2px);
+  }
+  75% {
+    transform: translateX(1.2px);
+  }
+}
+
+@keyframes catBreathe {
+  0%,
+  100% {
+    transform: translateY(0px) scaleX(1) scaleY(1);
+  }
+  50% {
+    transform: translateY(-1.5px) scaleX(1.018) scaleY(0.985);
+  }
+}
+
+@keyframes catHop {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  30% {
+    transform: translateY(-9px) scale(1.04, 0.97);
+  }
+  55% {
+    transform: translateY(0px) scale(0.97, 1.03);
+  }
+  75% {
+    transform: translateY(-4px) scale(1.01, 0.99);
+  }
+}
+
+.animate-luma-float {
+  animation: lumaFloat 3.6s ease-in-out infinite;
+}
+
+.animate-luma-shiver {
+  animation: lumaShiver 0.28s ease-in-out infinite;
+}
+
+.animate-cat-breathe {
+  animation: catBreathe 3.4s ease-in-out infinite;
+}
+
+.animate-cat-hop {
+  animation: catHop 0.72s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+@keyframes welcomeBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes welcomeCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-welcome-backdrop {
+  animation: welcomeBackdropIn 350ms ease-out both;
+}
+
+.animate-welcome-card {
+  animation: welcomeCardIn 350ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
