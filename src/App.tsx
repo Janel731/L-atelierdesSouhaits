@@ -1,9 +1,15 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createSoundEngine, type SoundEngine } from './audio/soundEngine';
-import { HudOverlay } from './components/HudOverlay';
 import { IntroOverlay } from './components/IntroOverlay';
-import { SceneCanvas, type SceneCanvasActions } from './components/SceneCanvas';
+import type { SceneCanvasActions } from './components/SceneCanvas';
 import { WelcomeModal } from './components/WelcomeModal';
+
+const SceneCanvas = lazy(() =>
+  import('./components/SceneCanvas').then((m) => ({ default: m.SceneCanvas })),
+);
+const HudOverlay = lazy(() =>
+  import('./components/HudOverlay').then((m) => ({ default: m.HudOverlay })),
+);
 import {
   GUIDE_ACTS,
   type GarlandColorId,
@@ -99,7 +105,7 @@ export default function App() {
     if (mountScene) return;
     const timerId = window.setTimeout(() => {
       setMountScene(true);
-    }, 600);
+    }, 3200);
     return () => window.clearTimeout(timerId);
   }, [mountScene]);
 
@@ -225,6 +231,10 @@ export default function App() {
     setMountScene(true);
     soundEngineRef.current?.unlock();
     soundEngineRef.current?.playChime('soft');
+  }, []);
+
+  const handleIntroRevealComplete = useCallback(() => {
+    setMountScene(true);
   }, []);
 
   const handleIntroCurtainFaded = useCallback(() => {
@@ -500,86 +510,88 @@ export default function App() {
       data-story-chapter={storyChapterIndex}
     >
       {mountScene && (
-        <SceneCanvas
-          mode={mode}
-          startAtIntro={stage !== 'atelier'}
-          isAtelierInteractive={stage === 'atelier' && experienceMode === 'atelier'}
-          isOrnamentsActActive={activeAct === 'ornaments'}
-          selectedCollection={selectedCollection}
-          selectedOrnament={selectedOrnament}
-          ribbonEnabled={ribbonEnabled}
-          garlandEnabled={garlandEnabled}
-          garlandColor={garlandColor}
-          snowMode={snowMode}
-          actionsRef={canvasActionsRef}
-          onPlacedCountChange={setPlacedCount}
-          onOrnamentPlaced={handleOrnamentPlaced}
-          onMaxOrnamentsReached={handleMaxOrnamentsReached}
-          onCatProjectionUpdate={applyProjectionToDom}
-        />
+        <Suspense fallback={null}>
+          <SceneCanvas
+            mode={mode}
+            startAtIntro={stage !== 'atelier'}
+            isAtelierInteractive={stage === 'atelier' && experienceMode === 'atelier'}
+            isOrnamentsActActive={activeAct === 'ornaments'}
+            selectedCollection={selectedCollection}
+            selectedOrnament={selectedOrnament}
+            ribbonEnabled={ribbonEnabled}
+            garlandEnabled={garlandEnabled}
+            garlandColor={garlandColor}
+            snowMode={snowMode}
+            actionsRef={canvasActionsRef}
+            onPlacedCountChange={setPlacedCount}
+            onOrnamentPlaced={handleOrnamentPlaced}
+            onMaxOrnamentsReached={handleMaxOrnamentsReached}
+            onCatProjectionUpdate={applyProjectionToDom}
+          />
+          <HudOverlay
+            mode={mode}
+            onModeChange={setMode}
+            experienceMode={experienceMode}
+            onExperienceModeChange={handleExperienceModeChange}
+            storyChapterIndex={storyChapterIndex}
+            onPrevStoryChapter={() => handleStepStoryChapter(-1)}
+            onNextStoryChapter={() => handleStepStoryChapter(1)}
+            showCatBubble={showCatBubble}
+            placedCount={placedCount}
+            audioEnabled={audioEnabled}
+            onToggleAudio={() => {
+              soundEngineRef.current?.unlock();
+              setAudioEnabled((prev) => !prev);
+            }}
+            activeAct={activeAct}
+            onSelectAct={handleSelectAct}
+            onPrevAct={handlePrevAct}
+            onNextAct={handleNextAct}
+            isBubbleCollapsed={isBubbleCollapsed}
+            onToggleBubbleCollapsed={handleToggleBubble}
+            onCollapseBubble={handleCollapseBubble}
+            isMobileViewport={isMobileViewport}
+            isMobileDockExpanded={isMobileDockExpanded}
+            onExpandMobileDock={() => {
+              setIsMobileDockExpanded(true);
+              soundEngineRef.current?.playChime('soft');
+            }}
+            onCollapseMobileDock={() => {
+              setIsMobileDockExpanded(false);
+              soundEngineRef.current?.playChime('soft');
+            }}
+            catMood={effectiveCatMood}
+            lookAtTreeToken={lookAtTreeToken}
+            hasOpenedOrnaments={hasOpenedOrnaments}
+            selectedCollection={selectedCollection}
+            onSelectCollection={handleSelectCollection}
+            selectedOrnament={selectedOrnament}
+            onSelectOrnament={setSelectedOrnament}
+            ribbonEnabled={ribbonEnabled}
+            onToggleRibbon={() => setRibbonEnabled((prev) => !prev)}
+            onAutoDecorate={handleAutoDecorate}
+            onUndo={handleUndo}
+            onClear={handleClear}
+            onOpenOrnamentsFromAnnotation={handleOpenOrnamentsFromAnnotation}
+            garlandEnabled={garlandEnabled}
+            onToggleGarland={handleToggleGarland}
+            garlandColor={garlandColor}
+            onSelectGarlandColor={handleSelectGarlandColor}
+            snowMode={snowMode}
+            onSelectSnowMode={handleSelectSnowMode}
+            wishText={wishText}
+            onWishTextChange={setWishText}
+            onDownloadPostcard={handleDownloadPostcard}
+            isExportingPostcard={isExportingPostcard}
+            postcardSaved={postcardSaved}
+            limitNoticeVisible={limitNoticeVisible}
+            catAnchorRef={catAnchorRef}
+            bubbleAnchorRef={bubbleAnchorRef}
+            bubbleTailRef={bubbleTailRef}
+            catCanvasExportRef={catCanvasExportRef}
+          />
+        </Suspense>
       )}
-      <HudOverlay
-        mode={mode}
-        onModeChange={setMode}
-        experienceMode={experienceMode}
-        onExperienceModeChange={handleExperienceModeChange}
-        storyChapterIndex={storyChapterIndex}
-        onPrevStoryChapter={() => handleStepStoryChapter(-1)}
-        onNextStoryChapter={() => handleStepStoryChapter(1)}
-        showCatBubble={showCatBubble}
-        placedCount={placedCount}
-        audioEnabled={audioEnabled}
-        onToggleAudio={() => {
-          soundEngineRef.current?.unlock();
-          setAudioEnabled((prev) => !prev);
-        }}
-        activeAct={activeAct}
-        onSelectAct={handleSelectAct}
-        onPrevAct={handlePrevAct}
-        onNextAct={handleNextAct}
-        isBubbleCollapsed={isBubbleCollapsed}
-        onToggleBubbleCollapsed={handleToggleBubble}
-        onCollapseBubble={handleCollapseBubble}
-        isMobileViewport={isMobileViewport}
-        isMobileDockExpanded={isMobileDockExpanded}
-        onExpandMobileDock={() => {
-          setIsMobileDockExpanded(true);
-          soundEngineRef.current?.playChime('soft');
-        }}
-        onCollapseMobileDock={() => {
-          setIsMobileDockExpanded(false);
-          soundEngineRef.current?.playChime('soft');
-        }}
-        catMood={effectiveCatMood}
-        lookAtTreeToken={lookAtTreeToken}
-        hasOpenedOrnaments={hasOpenedOrnaments}
-        selectedCollection={selectedCollection}
-        onSelectCollection={handleSelectCollection}
-        selectedOrnament={selectedOrnament}
-        onSelectOrnament={setSelectedOrnament}
-        ribbonEnabled={ribbonEnabled}
-        onToggleRibbon={() => setRibbonEnabled((prev) => !prev)}
-        onAutoDecorate={handleAutoDecorate}
-        onUndo={handleUndo}
-        onClear={handleClear}
-        onOpenOrnamentsFromAnnotation={handleOpenOrnamentsFromAnnotation}
-        garlandEnabled={garlandEnabled}
-        onToggleGarland={handleToggleGarland}
-        garlandColor={garlandColor}
-        onSelectGarlandColor={handleSelectGarlandColor}
-        snowMode={snowMode}
-        onSelectSnowMode={handleSelectSnowMode}
-        wishText={wishText}
-        onWishTextChange={setWishText}
-        onDownloadPostcard={handleDownloadPostcard}
-        isExportingPostcard={isExportingPostcard}
-        postcardSaved={postcardSaved}
-        limitNoticeVisible={limitNoticeVisible}
-        catAnchorRef={catAnchorRef}
-        bubbleAnchorRef={bubbleAnchorRef}
-        bubbleTailRef={bubbleTailRef}
-        catCanvasExportRef={catCanvasExportRef}
-      />
       {stage === 'welcome' && (
         <WelcomeModal onStartAtelier={handleWelcomeStartAtelier} />
       )}
@@ -587,6 +599,7 @@ export default function App() {
         <IntroOverlay
           onStartEnter={handleIntroStartEnter}
           onCurtainFaded={handleIntroCurtainFaded}
+          onRevealComplete={handleIntroRevealComplete}
         />
       )}
     </main>

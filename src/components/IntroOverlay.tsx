@@ -5,6 +5,7 @@ import { ArrowRight } from 'lucide-react';
 interface IntroOverlayProps {
   onStartEnter: () => void;
   onCurtainFaded: () => void;
+  onRevealComplete?: () => void;
 }
 
 interface FireflyParticle {
@@ -41,7 +42,11 @@ const TWINKLE_STARS: ReadonlyArray<TwinkleStar> = [
 const CALLIGRAPHY_PATH_D =
   'M 30 115 C 120 75, 220 135, 340 98 C 460 65, 560 130, 680 95 C 790 65, 860 120, 935 100';
 
-export function IntroOverlay({ onStartEnter, onCurtainFaded }: IntroOverlayProps) {
+export function IntroOverlay({
+  onStartEnter,
+  onCurtainFaded,
+  onRevealComplete,
+}: IntroOverlayProps) {
   const prefersReducedMotion = useMemo(
     () =>
       typeof window !== 'undefined' &&
@@ -59,6 +64,8 @@ export function IntroOverlay({ onStartEnter, onCurtainFaded }: IntroOverlayProps
   const enterBtnRef = useRef<HTMLButtonElement | null>(null);
   const animationsRef = useRef<JSAnimation[]>([]);
   const enterCalledRef = useRef<boolean>(false);
+  const onRevealCompleteRef = useRef(onRevealComplete);
+  onRevealCompleteRef.current = onRevealComplete;
 
   // Subtle floating gold fireflies ("lucioles dorées") on the pine-green backdrop
   useEffect(() => {
@@ -134,6 +141,7 @@ export function IntroOverlay({ onStartEnter, onCurtainFaded }: IntroOverlayProps
   useEffect(() => {
     if (prefersReducedMotion) {
       setRevealReady(true);
+      onRevealCompleteRef.current?.();
       return;
     }
 
@@ -211,8 +219,13 @@ export function IntroOverlay({ onStartEnter, onCurtainFaded }: IntroOverlayProps
           onBegin: () => {
             setRevealReady(true);
           },
+          onComplete: () => {
+            onRevealCompleteRef.current?.();
+          },
         }),
       );
+    } else {
+      onRevealCompleteRef.current?.();
     }
 
     animationsRef.current = activeAnimations;
