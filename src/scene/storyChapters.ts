@@ -20,17 +20,25 @@ export const ATELIER_CAMERA_REST: CameraPose = {
 };
 
 export const MOBILE_ATELIER_CAMERA_REST: CameraPose = {
-  position: [0, 1.6, 7.05],
+  position: [0, 1.6, 7.2],
   target: [0, 1.28, 0],
 };
 
-export function getResponsiveAtelierPose(viewportWidth: number): CameraPose {
-  return viewportWidth < MOBILE_BREAKPOINT_PX
+export function getResponsiveAtelierPose(
+  viewportWidth: number,
+  viewportHeight?: number,
+): CameraPose {
+  const isPortrait =
+    typeof viewportHeight === 'number' &&
+    viewportHeight > 0 &&
+    viewportWidth / viewportHeight < 0.85;
+  return isPortrait || viewportWidth < MOBILE_BREAKPOINT_PX
     ? MOBILE_ATELIER_CAMERA_REST
     : ATELIER_CAMERA_REST;
 }
 
 export function getResponsiveCameraFov(aspect: number, viewportWidth: number): number {
+  if (aspect < 0.85) return 48;
   if (aspect >= 1) return CAMERA_CONFIG.fov;
   if (viewportWidth < MOBILE_BREAKPOINT_PX) {
     return Math.min(64, CAMERA_CONFIG.fov / Math.max(0.56, aspect));

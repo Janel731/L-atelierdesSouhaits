@@ -34,11 +34,11 @@ function createSnowflakeSpriteTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-export function createAtmosphere(isSoftwareGl: boolean): AtmosphereManager {
+export function createAtmosphere(isSoftwareGl: boolean, isLowPower = false): AtmosphereManager {
   const group = new THREE.Group();
 
   // 1. Fairy Light Garland (InstancedMesh bulbs + wire + subtle warm PointLight)
-  const bulbs = generateGarlandBulbPositions(isSoftwareGl ? 110 : 136);
+  const bulbs = generateGarlandBulbPositions(isSoftwareGl || isLowPower ? 110 : 136);
   const wireCurve = new THREE.CatmullRomCurve3(bulbs.map((b) => b.position));
   const wireGeo = new THREE.TubeGeometry(wireCurve, 180, 0.0028, 4, false);
   const wireMat = new THREE.MeshStandardMaterial({
@@ -93,7 +93,7 @@ export function createAtmosphere(isSoftwareGl: boolean): AtmosphereManager {
   const _instColor = new THREE.Color();
 
   // 2. Exterior Falling Snow (strictly outside right window x in [3.65, 6.2])
-  const snowCount = isSoftwareGl ? 220 : 380;
+  const snowCount = isLowPower ? 180 : isSoftwareGl ? 220 : 380;
   const snowPositions = new Float32Array(snowCount * 3);
   const snowSeeds = new Float32Array(snowCount * 3); // [speed, phase, drift]
 

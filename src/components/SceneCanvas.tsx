@@ -37,6 +37,7 @@ import {
   getResponsiveCameraFov,
 } from '../scene/storyChapters';
 import { createRoomTextures } from '../scene/textures';
+import { getDeviceTier } from '../utils/deviceTier';
 
 export interface FlyToCameraOptions {
   durationSec?: number;
@@ -211,11 +212,12 @@ export function SceneCanvas({
     if (!container) return;
 
     const isSoftwareGl = detectSoftwareWebGL();
+    const { isLowPower } = getDeviceTier();
 
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !isSoftwareGl,
+        antialias: !isSoftwareGl && !isLowPower,
         powerPreference: 'high-performance',
         preserveDrawingBuffer: true,
       });
@@ -230,7 +232,9 @@ export function SceneCanvas({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = LIGHTING_PRESETS[modeRef.current].toneMappingExposure;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(
+      isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, isLowPower ? 1.25 : 2),
+    );
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -258,7 +262,7 @@ export function SceneCanvas({
     );
     const initialPose = startAtIntroRef.current
       ? INTRO_CAMERA_START
-      : getResponsiveAtelierPose(width);
+      : getResponsiveAtelierPose(width, height);
     camera.position.set(...initialPose.position);
 
     const controls = new OrbitControls(camera, canvas);
@@ -281,13 +285,16 @@ export function SceneCanvas({
 
     let needsRender = true;
     let disposed = false;
+    let isPageHidden =
+      typeof document !== 'undefined' && document.visibilityState === 'hidden';
     let rafId = 0;
     let timerId = 0;
     let isLoopScheduled = false;
 
     const requestRender = () => {
       needsRender = true;
-      if (isSoftwareGl && !disposed && !isLoopScheduled) {
+      if (isPageHidden || disposed) return;
+      if (isSoftwareGl && !isLoopScheduled) {
         isLoopScheduled = true;
         afterDraw(tick);
       }
@@ -302,7 +309,7 @@ export function SceneCanvas({
     const room = createRoom(textures, isSoftwareGl);
     scene.add(room.group);
 
-    const tree = createTree(textures);
+    const tree = createTree(textures, isLowPower);
     scene.add(tree.group);
 
     const ornaments = createOrnamentsManager(isSoftwareGl, (count) => {
@@ -311,9 +318,12 @@ export function SceneCanvas({
     ornamentsRef.current = ornaments;
     scene.add(ornaments.group);
 
-    const atmosphere = createAtmosphere(isSoftwareGl);
+    const atmosphere = createAtmosphere(isSoftwareGl, isLowPower);
     atmosphereRef.current = atmosphere;
     scene.add(atmosphere.group);
+
+    const getCatAnchorX = (w: number) => (w < 640 ? 0.82 : CAT_WORLD_POS.x);
+    const initialCatX = getCatAnchorX(width);
 
     // Soft contact shadow disc on the carpet for the fluffy cat companion
     const catShadowTexture = createCatShadowTexture();
@@ -325,13 +335,13 @@ export function SceneCanvas({
     });
     const catShadowMesh = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32), catShadowMaterial);
     catShadowMesh.rotation.x = -Math.PI / 2;
-    catShadowMesh.position.set(CAT_SHADOW_POS.x, CAT_SHADOW_POS.y, CAT_SHADOW_POS.z);
+    catShadowMesh.position.set(initialCatX, CAT_SHADOW_POS.y, CAT_SHADOW_POS.z);
     catShadowMesh.renderOrder = 2;
     catShadowMesh.visible = width >= MOBILE_BREAKPOINT_PX;
     scene.add(catShadowMesh);
 
-    const catWorldVec = new THREE.Vector3(CAT_WORLD_POS.x, CAT_WORLD_POS.y, CAT_WORLD_POS.z);
-    const bubbleWorldVec = new THREE.Vector3(BUBBLE_WORLD_POS.x, BUBBLE_WORLD_POS.y, BUBBLE_WORLD_POS.z);
+    const catWorldVec = new THREE.Vector3(initialCatX, CAT_WORLD_POS.y, CAT_WORLD_POS.z);
+    const bubbleWorldVec = new THREE.Vector3(initialCatX, BUBBLE_WORLD_POS.y, BUBBLE_WORLD_POS.z);
     const catProjVec = new THREE.Vector3();
     const bubbleProjVec = new THREE.Vector3();
 
@@ -446,7 +456,7 @@ export function SceneCanvas({
         viewportHeight: viewportH,
       }),
       startIntroTravelling: (onDone) => {
-        startCameraFlight(getResponsiveAtelierPose(viewportW), {
+        startCameraFlight(getResponsiveAtelierPose(viewportW, viewportH), {
           durationSec: 1.5,
           easing: 'out',
           reenableControlsOnEnd: true,
@@ -472,6 +482,7 @@ export function SceneCanvas({
       tree,
       modeRef.current,
       isSoftwareGl,
+      isLowPower,
     );
     lightingRigRef.current = lightingRig;
 
@@ -627,27 +638,38 @@ export function SceneCanvas({
 
     const handleResize = () => {
       const prevW = viewportW;
+      const prevH = viewportH;
       const nextW = container.clientWidth || window.innerWidth;
       const nextH = container.clientHeight || window.innerHeight;
       viewportW = nextW;
       viewportH = nextH;
+      const prevPortrait = prevW / Math.max(1, prevH) < 0.85;
       const nextAspect = nextW / Math.max(1, nextH);
+      const nextPortrait = nextAspect < 0.85;
       camera.aspect = nextAspect;
       camera.fov = getResponsiveCameraFov(nextAspect, nextW);
       camera.updateProjectionMatrix();
       controls.maxDistance = getMaxOrbitDistance(nextW);
+      const nextCatX = getCatAnchorX(nextW);
+      catShadowMesh.position.x = nextCatX;
+      catWorldVec.x = nextCatX;
+      bubbleWorldVec.x = nextCatX;
       catShadowMesh.visible = nextW >= MOBILE_BREAKPOINT_PX;
       if (
-        (prevW < MOBILE_BREAKPOINT_PX) !== (nextW < MOBILE_BREAKPOINT_PX) &&
+        ((prevW < MOBILE_BREAKPOINT_PX) !== (nextW < MOBILE_BREAKPOINT_PX) ||
+          prevPortrait !== nextPortrait) &&
         !activeFlight &&
         controls.enabled
       ) {
-        const nextPose = getResponsiveAtelierPose(nextW);
+        const nextPose = getResponsiveAtelierPose(nextW, nextH);
         camera.position.set(...nextPose.position);
         controls.target.set(...nextPose.target);
         controls.update();
       }
-      renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+      const nextLowPower = getDeviceTier().isLowPower;
+      renderer.setPixelRatio(
+        isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, nextLowPower ? 1.25 : 2),
+      );
       renderer.setSize(nextW, nextH);
       updateCatProjection();
       renderer.render(scene, camera);
@@ -683,7 +705,7 @@ export function SceneCanvas({
     }
 
     const tick = () => {
-      if (disposed) return;
+      if (disposed || isPageHidden) return;
       isLoopScheduled = false;
 
       const nowMs = performance.now();
@@ -736,20 +758,46 @@ export function SceneCanvas({
       }
 
       if (isSoftwareGl) {
-        if (hasWork) {
+        if (hasWork && !isPageHidden) {
           isLoopScheduled = true;
           afterDraw(tick);
         }
-      } else {
+      } else if (!isPageHidden) {
         rafId = requestAnimationFrame(tick);
       }
     };
+
+    const handleVisibilityChange = () => {
+      if (disposed) return;
+      if (document.visibilityState === 'hidden') {
+        isPageHidden = true;
+        cancelAnimationFrame(rafId);
+        clearTimeout(timerId);
+        rafId = 0;
+        timerId = 0;
+        isLoopScheduled = false;
+      } else {
+        isPageHidden = false;
+        lastTimeMs = performance.now();
+        needsRender = true;
+        if (isSoftwareGl) {
+          if (!isLoopScheduled) {
+            isLoopScheduled = true;
+            afterDraw(tick);
+          }
+        } else {
+          cancelAnimationFrame(rafId);
+          rafId = requestAnimationFrame(tick);
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     lightingRig.update(0, 0, reducedMotion);
     updateCatProjection();
     renderer.render(scene, camera);
     needsRender = false;
-    if (!isSoftwareGl) {
+    if (!isSoftwareGl && !isPageHidden) {
       rafId = requestAnimationFrame(tick);
     }
 
@@ -757,6 +805,7 @@ export function SceneCanvas({
       disposed = true;
       cancelAnimationFrame(rafId);
       clearTimeout(timerId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('resize', handleResize);
       controls.removeEventListener('change', handleControlsChange);
       motionQuery.removeEventListener('change', handleMotionChange);

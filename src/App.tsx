@@ -146,23 +146,29 @@ export default function App() {
 
       const bubbleEl = bubbleAnchorRef.current;
       if (bubbleEl) {
-        const bubbleW = bubbleEl.offsetWidth || (viewportW < 640 ? 300 : 330);
-        const bubbleH = bubbleEl.offsetHeight || 220;
-        const clamped = clampBubbleAnchor(
-          projection.bubbleX,
-          projection.bubbleY,
-          bubbleW,
-          bubbleH,
-          viewportW,
-          viewportH,
-          16,
-        );
-        bubbleEl.style.transform = `translate3d(${clamped.left.toFixed(1)}px, ${clamped.top.toFixed(1)}px, 0)`;
-        bubbleEl.style.opacity = projection.bubbleVisible ? '1' : '0';
-        bubbleEl.style.pointerEvents = projection.bubbleVisible ? 'auto' : 'none';
+        if (viewportW < 640) {
+          bubbleEl.style.transform = '';
+          bubbleEl.style.opacity = projection.bubbleVisible ? '1' : '0';
+          bubbleEl.style.pointerEvents = projection.bubbleVisible ? 'auto' : 'none';
+        } else {
+          const bubbleW = bubbleEl.offsetWidth || 330;
+          const bubbleH = bubbleEl.offsetHeight || 220;
+          const clamped = clampBubbleAnchor(
+            projection.bubbleX,
+            projection.bubbleY,
+            bubbleW,
+            bubbleH,
+            viewportW,
+            viewportH,
+            16,
+          );
+          bubbleEl.style.transform = `translate3d(${clamped.left.toFixed(1)}px, ${clamped.top.toFixed(1)}px, 0)`;
+          bubbleEl.style.opacity = projection.bubbleVisible ? '1' : '0';
+          bubbleEl.style.pointerEvents = projection.bubbleVisible ? 'auto' : 'none';
 
-        if (bubbleTailRef.current) {
-          bubbleTailRef.current.style.transform = `translate3d(${clamped.tailOffsetX.toFixed(1)}px, 0, 0) translateX(-50%)`;
+          if (bubbleTailRef.current) {
+            bubbleTailRef.current.style.transform = `translate3d(${clamped.tailOffsetX.toFixed(1)}px, 0, 0) translateX(-50%)`;
+          }
         }
       }
     },
@@ -282,11 +288,14 @@ export default function App() {
         reenableControlsOnEnd: false,
       });
     } else {
-      canvasActionsRef.current?.flyToCamera(getResponsiveAtelierPose(window.innerWidth), {
-        durationSec: 1.1,
-        easing: 'inOut',
-        reenableControlsOnEnd: true,
-      });
+      canvasActionsRef.current?.flyToCamera(
+        getResponsiveAtelierPose(window.innerWidth, window.innerHeight),
+        {
+          durationSec: 1.1,
+          easing: 'inOut',
+          reenableControlsOnEnd: true,
+        },
+      );
     }
   }, []);
 

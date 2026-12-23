@@ -23,6 +23,7 @@ export function createLighting(
   tree: TreeHandles,
   initialMode: SceneMode,
   isSoftwareGl: boolean,
+  isLowPower = false,
 ): LightingRig {
 
   const bgColor = new THREE.Color();
@@ -44,8 +45,9 @@ export function createLighting(
   scene.add(windowLight);
 
   windowLight.castShadow = !isSoftwareGl;
-  windowLight.shadow.mapSize.width = 2048;
-  windowLight.shadow.mapSize.height = 2048;
+  const shadowSize = isLowPower ? 512 : 2048;
+  windowLight.shadow.mapSize.width = shadowSize;
+  windowLight.shadow.mapSize.height = shadowSize;
   windowLight.shadow.camera.near = 1.0;
   windowLight.shadow.camera.far = 18;
   windowLight.shadow.camera.left = -4.8;

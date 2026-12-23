@@ -534,7 +534,7 @@ export function FluffyCatCompanion({
       onClick={handleClick}
       aria-expanded={!isBubbleCollapsed}
       aria-label={isBubbleCollapsed ? 'Parler au chat de l’atelier' : 'Replier la bulle du chat'}
-      className={`group relative flex h-24 w-24 cursor-pointer items-center justify-center rounded-full transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8B67A] ${
+      className={`group relative flex h-[110px] w-[110px] cursor-pointer items-center justify-center rounded-full transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8B67A] sm:h-24 sm:w-24 ${
         clickBounce ? 'scale-105 -translate-y-1.5' : 'hover:scale-[1.03]'
       }`}
     >
@@ -566,18 +566,18 @@ export function FluffyCatCompanion({
         </span>
       )}
 
-      <span className={`relative block h-24 w-24 ${motionClass}`}>
+      <span className={`relative block h-[110px] w-[110px] sm:h-24 sm:w-24 ${motionClass}`}>
         <div
           ref={obaHostRef}
           aria-hidden="true"
-          className={`h-24 w-24 ${renderWithNative ? 'hidden' : 'block'}`}
+          className={`h-[110px] w-[110px] sm:h-24 sm:w-24 ${renderWithNative ? 'hidden' : 'block'}`}
         />
         <canvas
           ref={nativeCanvasRef}
           width={192}
           height={192}
           aria-hidden="true"
-          className={`h-24 w-24 ${renderWithNative ? 'block' : 'hidden'}`}
+          className={`h-[110px] w-[110px] sm:h-24 sm:w-24 ${renderWithNative ? 'block' : 'hidden'}`}
         />
       </span>
     </button>

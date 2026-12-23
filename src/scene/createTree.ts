@@ -37,7 +37,7 @@ export function nordmannOuterRadius(hNorm: number): number {
   return 1.0 * Math.pow(1 - h * 0.94, 1.55) * (0.96 + 0.06 * Math.sin(h * Math.PI));
 }
 
-export function generateNordmannLayout(): NordmannLayout {
+export function generateNordmannLayout(isLowPower = false): NordmannLayout {
   const rand = seededRandom(20261225);
   const clusters: ClusterInstanceSpec[] = [];
   const candidateTips: THREE.Vector3[] = [];
@@ -308,7 +308,36 @@ export function generateNordmannLayout(): NordmannLayout {
     }
   }
 
-  return { clusters, branchTips };
+  // On low-power / mobile devices, uniformly thin clusters to ~1,800 with 1.22x larger tufts
+  // to preserve the same dense fluffy silhouette at half the GPU overdraw.
+  let finalClusters = clusters;
+  if (isLowPower && clusters.length > 1800) {
+    const spireCount = 16;
+    const bodyClusters = clusters.slice(0, Math.max(0, clusters.length - spireCount));
+    const spireClusters = clusters.slice(Math.max(0, clusters.length - spireCount));
+    const targetBodyCount = Math.max(1, 1800 - spireClusters.length);
+    const thinned: ClusterInstanceSpec[] = [];
+    for (let i = 0; i < targetBodyCount; i++) {
+      const srcIdx = Math.min(
+        bodyClusters.length - 1,
+        Math.floor((i * bodyClusters.length) / targetBodyCount),
+      );
+      const spec = bodyClusters[srcIdx];
+      thinned.push({
+        ...spec,
+        scale: [spec.scale[0] * 1.22, spec.scale[1] * 1.22, spec.scale[2] * 1.22],
+      });
+    }
+    for (const spec of spireClusters) {
+      thinned.push({
+        ...spec,
+        scale: [spec.scale[0] * 1.22, spec.scale[1] * 1.22, spec.scale[2] * 1.22],
+      });
+    }
+    finalClusters = thinned;
+  }
+
+  return { clusters: finalClusters, branchTips };
 }
 
 function createCurvedBranchPlane(width: number, length: number): THREE.BufferGeometry {
@@ -448,7 +477,7 @@ function createGiftBox(
   return gift;
 }
 
-export function createTree(textures: RoomTextures): TreeHandles {
+export function createTree(textures: RoomTextures, isLowPower = false): TreeHandles {
   const group = new THREE.Group();
   group.position.set(0, 0, 0);
 
@@ -516,7 +545,7 @@ export function createTree(textures: RoomTextures): TreeHandles {
   group.add(occlusionCone);
 
   // High-density InstancedMesh of 3-crossed-plane fluffy needle clusters
-  const layout = generateNordmannLayout();
+  const layout = generateNordmannLayout(isLowPower);
   const clusterGeo = createFluffyClusterGeometry();
   const clusterMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,

@@ -186,7 +186,7 @@ export function CatDialogueBubble({
     <section
       aria-label="Bulle de dialogue du chat"
       data-testid="cat-dialogue-bubble"
-      className="relative w-[300px] rounded-2xl border border-[#F4EFE6]/20 bg-[#1B1714]/80 p-3.5 text-[#F4EFE6] shadow-2xl backdrop-blur-xl sm:w-[330px]"
+      className="fixed bottom-3 left-1/2 w-[calc(100vw-24px)] max-w-[360px] -translate-x-1/2 rounded-2xl border border-[#F4EFE6]/20 bg-[#1B1714]/80 p-3.5 text-[#F4EFE6] shadow-2xl backdrop-blur-xl sm:relative sm:bottom-auto sm:left-auto sm:w-[330px] sm:max-w-none sm:translate-x-0"
     >
       {/* Discreet Bubble Header: Back Arrow + 4 Navigation Dots + Collapse */}
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -522,7 +522,7 @@ export function CatDialogueBubble({
       <span
         ref={tailRef}
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-[10px] left-1/2 block -translate-x-1/2"
+        className="pointer-events-none absolute -bottom-[10px] left-1/2 hidden -translate-x-1/2 sm:block"
       >
         <svg viewBox="0 0 18 10" className="h-[10px] w-[18px] drop-shadow-md" fill="none">
           <path d="M1 0 L9 9 L17 0 Z" fill="#1B1714" fillOpacity="0.82" />
