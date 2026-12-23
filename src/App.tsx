@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createSoundEngine, type SoundEngine } from './audio/soundEngine';
 import { IntroOverlay } from './components/IntroOverlay';
+import { PostcardPreviewModal } from './components/PostcardPreviewModal';
 import type { SceneCanvasActions } from './components/SceneCanvas';
 import { WelcomeModal } from './components/WelcomeModal';
 
@@ -32,7 +33,7 @@ import {
   getResponsiveAtelierPose,
   stepStoryChapterIndex,
 } from './scene/storyChapters';
-import { DEFAULT_POSTCARD_WISH, downloadPostcardPng } from './utils/exportPostcard';
+import { DEFAULT_POSTCARD_WISH, generatePostcardDataUrl } from './utils/exportPostcard';
 
 type AppStage = 'intro' | 'welcome' | 'travelling' | 'atelier';
 
@@ -64,6 +65,7 @@ export default function App() {
   const [snowMode, setSnowMode] = useState<SnowMode>('calm');
   const [wishText, setWishText] = useState<string>(DEFAULT_POSTCARD_WISH);
   const [isExportingPostcard, setIsExportingPostcard] = useState<boolean>(false);
+  const [postcardPreviewUrl, setPostcardPreviewUrl] = useState<string | null>(null);
   const [postcardSaved, setPostcardSaved] = useState<boolean>(false);
   const [placedCount, setPlacedCount] = useState<number>(0);
   const [limitNoticeVisible, setLimitNoticeVisible] = useState<boolean>(false);
@@ -308,6 +310,7 @@ export default function App() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (postcardPreviewUrl) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -351,6 +354,7 @@ export default function App() {
     isBubbleCollapsed,
     isMobileDockExpanded,
     isMobileViewport,
+    postcardPreviewUrl,
     stage,
   ]);
 
@@ -447,7 +451,7 @@ export default function App() {
     [pulseCatMood],
   );
 
-  const handleDownloadPostcard = useCallback(async () => {
+  const handleCreatePostcard = useCallback(async () => {
     if (!canvasActionsRef.current || isExportingPostcard) return;
     setIsExportingPostcard(true);
     pulseCatMood('photo', 1800);
@@ -461,10 +465,10 @@ export default function App() {
       const sceneDataUrl = canvasActionsRef.current.captureSceneDataUrl();
       const proj = canvasActionsRef.current.getCatProjection();
       const catCanvas = catCanvasExportRef.current;
-      await downloadPostcardPng(
+      const dataUrl = await generatePostcardDataUrl({
         sceneDataUrl,
         wishText,
-        catCanvas
+        catSnapshot: catCanvas
           ? {
               canvas: catCanvas,
               screenX: proj.catX,
@@ -475,19 +479,25 @@ export default function App() {
               viewportHeight: proj.viewportHeight,
             }
           : null,
-      );
+      });
+      pulseCatMood('happy', 1400);
       if (audioEnabled) {
+        soundEngineRef.current?.unlock();
         soundEngineRef.current?.playChime('photo');
       }
-      setPostcardSaved(true);
-      window.clearTimeout(savedTimerRef.current);
-      savedTimerRef.current = window.setTimeout(() => {
-        setPostcardSaved(false);
-      }, 3200);
+      setPostcardPreviewUrl(dataUrl);
     } finally {
       setIsExportingPostcard(false);
     }
   }, [audioEnabled, isExportingPostcard, pulseCatMood, wishText]);
+
+  const handlePostcardDownloaded = useCallback(() => {
+    setPostcardSaved(true);
+    window.clearTimeout(savedTimerRef.current);
+    savedTimerRef.current = window.setTimeout(() => {
+      setPostcardSaved(false);
+    }, 3200);
+  }, []);
 
   const handleMaxOrnamentsReached = useCallback(() => {
     setLimitNoticeVisible(true);
@@ -581,7 +591,7 @@ export default function App() {
             onSelectSnowMode={handleSelectSnowMode}
             wishText={wishText}
             onWishTextChange={setWishText}
-            onDownloadPostcard={handleDownloadPostcard}
+            onDownloadPostcard={handleCreatePostcard}
             isExportingPostcard={isExportingPostcard}
             postcardSaved={postcardSaved}
             limitNoticeVisible={limitNoticeVisible}
@@ -600,6 +610,13 @@ export default function App() {
           onStartEnter={handleIntroStartEnter}
           onCurtainFaded={handleIntroCurtainFaded}
           onRevealComplete={handleIntroRevealComplete}
+        />
+      )}
+      {postcardPreviewUrl && (
+        <PostcardPreviewModal
+          postcardDataUrl={postcardPreviewUrl}
+          onClose={() => setPostcardPreviewUrl(null)}
+          onDownloaded={handlePostcardDownloaded}
         />
       )}
     </main>

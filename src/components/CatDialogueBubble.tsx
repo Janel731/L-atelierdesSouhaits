@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  Download,
   Moon,
   Ribbon,
   Snowflake,
@@ -502,8 +501,8 @@ export function CatDialogueBubble({
             onClick={onDownloadPostcard}
             className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#D8B67A] px-4 text-xs font-semibold tracking-[0.02em] text-[#1E1A16] shadow-md transition-colors hover:bg-[#E5C68E] disabled:opacity-65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EFE6]"
           >
-            <Download className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-            <span>Télécharger ma carte PNG</span>
+            <Sparkles className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+            <span>Créer ma carte</span>
           </button>
 
           {postcardSaved && (

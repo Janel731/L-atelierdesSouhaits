@@ -130,11 +130,17 @@ function drawSpacedText(
   }
 }
 
-export async function renderPostcardDataUrl(
-  sceneDataUrl: string,
-  wishText: string,
-  catSnapshot?: CatPostcardSnapshot | null,
-): Promise<string> {
+export interface GeneratePostcardOptions {
+  sceneDataUrl: string;
+  wishText: string;
+  catSnapshot?: CatPostcardSnapshot | null;
+}
+
+export async function generatePostcardDataUrl({
+  sceneDataUrl,
+  wishText,
+  catSnapshot,
+}: GeneratePostcardOptions): Promise<string> {
   const width = 1600;
   const height = 1050;
   const margin = 36;
@@ -142,14 +148,22 @@ export async function renderPostcardDataUrl(
   const photoH = 860;
 
   if (typeof document !== 'undefined' && document.fonts) {
+    let fontTimeoutId = 0;
     try {
-      await Promise.all([
-        document.fonts.ready,
-        document.fonts.load('400 52px "Great Vibes"'),
-        document.fonts.load('500 14px "Plus Jakarta Sans"'),
+      await Promise.race([
+        Promise.all([
+          document.fonts.ready,
+          document.fonts.load('400 52px "Great Vibes"'),
+          document.fonts.load('500 14px "Plus Jakarta Sans"'),
+        ]),
+        new Promise<void>((resolve) => {
+          fontTimeoutId = window.setTimeout(resolve, 800);
+        }),
       ]);
     } catch {
       // Proceed cleanly with available fallback serif/sans fonts
+    } finally {
+      window.clearTimeout(fontTimeoutId);
     }
   }
 
@@ -223,17 +237,14 @@ export async function renderPostcardDataUrl(
   return canvas.toDataURL('image/png');
 }
 
-export async function downloadPostcardPng(
-  sceneDataUrl: string,
-  wishText: string,
-  catSnapshot?: CatPostcardSnapshot | null,
-): Promise<string> {
-  const dataUrl = await renderPostcardDataUrl(sceneDataUrl, wishText, catSnapshot);
+export function downloadPostcardDataUrl(
+  dataUrl: string,
+  filename = 'atelier-des-souhaits-2026.png',
+): void {
   const link = document.createElement('a');
   link.href = dataUrl;
-  link.download = 'atelier-des-souhaits-2026.png';
+  link.download = filename;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  return dataUrl;
 }
